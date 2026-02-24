@@ -91,8 +91,11 @@
   .badge-anle { background: #FEF3C7; color: #92400E; } .badge-giapdap { background: #EDE9FE; color: #5B21B6; }
   .doc-title { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--ink); margin-bottom: 4px; }
   .doc-summary { font-size: 11.5px; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .doc-card-actions { display: none; gap: 6px; margin-top: 8px; }
+  .doc-card-actions { display: none; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
   .doc-card:hover .doc-card-actions { display: flex; }
+  .btn-update { background: #2980B9; color: white; font-size: 12px; padding: 5px 10px; }
+  .btn-update:hover { background: #3498DB; }
+  .no-file-badge { font-size: 10px; background: #FEE2E2; color: #991B1B; padding: 2px 7px; border-radius: 10px; margin-left: 4px; }
 
   /* VIEWER */
   .viewer { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #3D3D3D; }
@@ -236,6 +239,42 @@
         <h3>Chọn văn bản để xem</h3>
         <p>Chọn một án lệ hoặc văn bản giải đáp nghiệp vụ từ danh sách bên trái để đọc nội dung chi tiết.</p>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- UPDATE FILE MODAL -->
+<div class="modal-overlay" id="updateModalOverlay" onclick="closeUpdateModalOutside(event)">
+  <div class="modal" style="width:460px">
+    <div class="modal-header">
+      <h3>Cập Nhật File PDF</h3>
+      <button class="tool-btn" onclick="closeUpdateModal()" style="border:none;background:transparent;color:var(--muted);font-size:18px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--cream);border:1px solid var(--border);border-radius:4px;padding:12px 14px;margin-bottom:16px;">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:4px;">Văn bản</div>
+        <div id="updateDocTitle" style="font-size:13px;font-weight:600;color:var(--ink);line-height:1.4;"></div>
+        <div id="updateDocNum" style="font-size:11px;color:var(--muted);margin-top:3px;font-family:monospace;"></div>
+      </div>
+      <div class="form-group">
+        <label>Tải lên file PDF mới</label>
+        <div class="upload-zone" id="updateUploadZone"
+          onclick="document.getElementById('updateFileInput').click()"
+          ondragover="dragOver2(event)" ondragleave="dragLeave2(event)" ondrop="dropFile2(event)">
+          <div class="upload-icon">📄</div>
+          <p>Nhấp để chọn file PDF</p>
+          <small>Chỉ chấp nhận file PDF — Tối đa 50MB</small>
+        </div>
+        <input type="file" id="updateFileInput" accept=".pdf" style="display:none" onchange="handleUpdateFileSelect(event)">
+        <div class="progress-bar" id="updateProgressBar"><div class="progress-fill" id="updateProgressFill"></div></div>
+        <p id="updateFileStatus" style="font-size:12px;color:var(--muted);margin-top:6px;"></p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeUpdateModal()">Hủy</button>
+      <button class="btn btn-gold" id="btnUpdateSubmit" onclick="submitUpdateFile()">
+        <span id="updateSubmitLabel">Lưu file</span>
+      </button>
     </div>
   </div>
 </div>
@@ -489,12 +528,14 @@ function renderDocs(filtered) {
       const card = document.createElement('div');
       card.className = 'doc-card' + (d.id === activeDocId ? ' active' : '');
       card.onclick = () => openDoc(d);
-      const deleteBtn = adminMode ? `<div class="doc-card-actions"><button class="btn btn-danger" onclick="event.stopPropagation();askDelete('${d.id}','${d.file_url || ''}','${d.title.replace(/'/g,"\\'")}')">🗑 Xóa</button></div>` : '';
+      const noFileBadge = !d.file_url ? '<span class="no-file-badge">Chưa có file</span>' : '';
+      const deleteBtn = adminMode ? `<div class="doc-card-actions"><button class="btn btn-update" onclick="event.stopPropagation();openUpdateModal('${d.id}','${(d.title||'').replace(/'/g,"\\'")}','${d.num}')">📎 Cập nhật file</button><button class="btn btn-danger" onclick="event.stopPropagation();askDelete('${d.id}','${d.file_url || ''}','${(d.title||'').replace(/'/g,"\\'")}')">🗑 Xóa</button></div>` : '';
       card.innerHTML = `
         <div class="doc-meta">
           <span class="doc-num">${d.num}</span>
           <span class="doc-tag ${getTagClass(d.tag)}">${d.tag}</span>
           <span class="doc-type-badge ${d.type === 'anle' ? 'badge-anle' : 'badge-giapdap'}">${d.type === 'anle' ? 'Án lệ' : 'Giải đáp NV'}</span>
+          ${noFileBadge}
         </div>
         <div class="doc-title">${d.title}</div>
         <div class="doc-summary">${d.summary || '<em>Chưa có tóm tắt</em>'}</div>
@@ -587,6 +628,85 @@ function changeZoom(delta) {
 
 function openOriginalFile() {
   if (currentFileUrl) window.open(currentFileUrl, '_blank');
+}
+
+// ─── UPDATE FILE MODAL ───
+let updateTargetId = null;
+let updateSelectedFile = null;
+
+function openUpdateModal(id, title, num) {
+  updateTargetId = id;
+  document.getElementById('updateDocTitle').textContent = title;
+  document.getElementById('updateDocNum').textContent = num;
+  document.getElementById('updateModalOverlay').classList.add('open');
+}
+function closeUpdateModal() {
+  document.getElementById('updateModalOverlay').classList.remove('open');
+  updateSelectedFile = null;
+  updateTargetId = null;
+  const zone = document.getElementById('updateUploadZone');
+  zone.classList.remove('file-selected');
+  zone.innerHTML = `<div class="upload-icon">📄</div><p>Nhấp để chọn file PDF</p><small>Chỉ chấp nhận file PDF — Tối đa 50MB</small>`;
+  document.getElementById('updateFileStatus').textContent = '';
+  document.getElementById('updateProgressBar').style.display = 'none';
+  document.getElementById('updateProgressFill').style.width = '0%';
+  document.getElementById('updateSubmitLabel').textContent = 'Lưu file';
+  document.getElementById('btnUpdateSubmit').disabled = false;
+  document.getElementById('updateFileInput').value = '';
+}
+function closeUpdateModalOutside(e) { if (e.target === document.getElementById('updateModalOverlay')) closeUpdateModal(); }
+function handleUpdateFileSelect(e) { setUpdateFile(e.target.files[0]); }
+function dragOver2(e) { e.preventDefault(); document.getElementById('updateUploadZone').classList.add('dragover'); }
+function dragLeave2(e) { document.getElementById('updateUploadZone').classList.remove('dragover'); }
+function dropFile2(e) {
+  e.preventDefault();
+  document.getElementById('updateUploadZone').classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f) setUpdateFile(f);
+}
+function setUpdateFile(file) {
+  if (!file) return;
+  if (!file.name.match(/\.pdf$/i)) { showToast('⚠️ Chỉ chấp nhận file PDF', true); return; }
+  updateSelectedFile = file;
+  const zone = document.getElementById('updateUploadZone');
+  zone.classList.add('file-selected');
+  zone.innerHTML = `<div class="upload-icon">✅</div><p>${file.name}</p><small>${(file.size/1024/1024).toFixed(2)} MB</small>`;
+}
+async function submitUpdateFile() {
+  if (!updateSelectedFile || !updateTargetId) { showToast('⚠️ Vui lòng chọn file PDF', true); return; }
+  const btn = document.getElementById('btnUpdateSubmit');
+  btn.disabled = true;
+  document.getElementById('updateSubmitLabel').innerHTML = '<span class="spinner"></span> Đang tải lên...';
+  document.getElementById('updateProgressBar').style.display = 'block';
+  let prog = 0;
+  const interval = setInterval(() => { prog = Math.min(prog + Math.random()*15, 85); document.getElementById('updateProgressFill').style.width = prog + '%'; }, 300);
+  try {
+    const { url, fileName } = await uploadFile(updateSelectedFile);
+    document.getElementById('updateProgressFill').style.width = '95%';
+    // Update record in Supabase
+    const res = await sbFetch(`/rest/v1/documents?id=eq.${updateTargetId}`, {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify({ file_url: url, file_name: updateSelectedFile.name })
+    });
+    if (!res.ok) throw new Error(await res.text());
+    clearInterval(interval);
+    document.getElementById('updateProgressFill').style.width = '100%';
+    // Update local data
+    const idx = allDocs.findIndex(d => d.id === updateTargetId);
+    if (idx !== -1) { allDocs[idx].file_url = url; allDocs[idx].file_name = updateSelectedFile.name; }
+    filterDocs();
+    // If this doc is currently open, reload viewer
+    if (activeDocId === updateTargetId) openDoc(allDocs.find(d => d.id === updateTargetId));
+    closeUpdateModal();
+    showToast('✓ File đã được cập nhật thành công!');
+  } catch(e) {
+    clearInterval(interval);
+    showToast('⚠️ Lỗi: ' + e.message, true);
+    btn.disabled = false;
+    document.getElementById('updateSubmitLabel').textContent = 'Lưu file';
+    document.getElementById('updateProgressBar').style.display = 'none';
+  }
 }
 
 // ─── ADMIN ───
