@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hệ Thống Tổng Hợp Án Lệ & Giải Đáp TAND Tối Cao</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root {
+    --burgundy: #6B1F2A;
+    --burgundy-light: #8B3040;
+    --gold: #C9A84C;
+    --gold-light: #E2C57E;
+    --cream: #FAF6F0;
+    --paper: #F5EFE4;
+    --ink: #1A1410;
+    --ink-light: #3D3028;
+    --muted: #7A6E65;
+    --border: #D9CFC4;
+    --sidebar-w: 420px;
+    --header-h: 64px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Source Serif 4', Georgia, serif; background: var(--cream); color: var(--ink); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* HEADER */
+  header { height: var(--header-h); background: var(--burgundy); display: flex; align-items: center; padding: 0 24px; gap: 16px; border-bottom: 3px solid var(--gold); flex-shrink: 0; position: relative; z-index: 10; }
+  .header-seal { width: 40px; height: 40px; background: var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; box-shadow: 0 0 0 2px var(--burgundy-light), 0 0 0 4px var(--gold); }
+  .header-title { flex: 1; }
+  .header-title h1 { font-family: 'Playfair Display', serif; color: var(--cream); font-size: 17px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.2; }
+  .header-title p { color: var(--gold-light); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 1px; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .btn { padding: 7px 16px; border-radius: 3px; border: none; cursor: pointer; font-family: 'Source Serif 4', serif; font-size: 13px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-gold { background: var(--gold); color: var(--burgundy); font-weight: 600; }
+  .btn-gold:hover { background: var(--gold-light); }
+  .btn-outline { background: transparent; color: var(--gold-light); border: 1px solid rgba(201,168,76,0.4); }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-danger { background: #C0392B; color: white; font-size: 12px; padding: 5px 10px; }
+  .btn-danger:hover { background: #E74C3C; }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width: var(--sidebar-w); flex-shrink: 0; background: var(--paper); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .sidebar-toolbar { padding: 16px; border-bottom: 1px solid var(--border); background: var(--paper); display: flex; flex-direction: column; gap: 10px; }
+  .search-box { position: relative; }
+  .search-box input { width: 100%; padding: 9px 12px 9px 36px; border: 1px solid var(--border); border-radius: 3px; background: var(--cream); font-family: 'Source Serif 4', serif; font-size: 13px; color: var(--ink); outline: none; transition: border-color 0.2s; }
+  .search-box input:focus { border-color: var(--gold); }
+  .search-box::before { content: "🔍"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; pointer-events: none; }
+  .filter-row { display: flex; gap: 8px; }
+  .filter-row select { flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 3px; background: var(--cream); font-family: 'Source Serif 4', serif; font-size: 12px; color: var(--ink); outline: none; cursor: pointer; }
+  .filter-row select:focus { border-color: var(--gold); }
+  .tags-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag-btn { padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); background: var(--cream); font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--muted); }
+  .tag-btn:hover, .tag-btn.active { border-color: transparent; color: white; }
+  .tag-btn[data-tag="Hình sự"].active, .tag-btn[data-tag="Hình sự"]:hover { background: #C0392B; }
+  .tag-btn[data-tag="Dân sự"].active, .tag-btn[data-tag="Dân sự"]:hover { background: #2980B9; }
+  .tag-btn[data-tag="Kinh doanh thương mại"].active, .tag-btn[data-tag="Kinh doanh thương mại"]:hover { background: #27AE60; }
+  .tag-btn[data-tag="Hành chính"].active, .tag-btn[data-tag="Hành chính"]:hover { background: #8E44AD; }
+  .tag-btn[data-tag="Lao động"].active, .tag-btn[data-tag="Lao động"]:hover { background: #E67E22; }
+  .tag-btn[data-tag="Hôn nhân & Gia đình"].active, .tag-btn[data-tag="Hôn nhân & Gia đình"]:hover { background: #E91E63; }
+  .stats-row { display: flex; gap: 12px; font-size: 11px; color: var(--muted); padding: 4px 0 0; }
+  .stats-row span { font-weight: 600; color: var(--burgundy); }
+
+  /* DOC LIST */
+  .doc-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+  .doc-list::-webkit-scrollbar { width: 4px; }
+  .doc-list::-webkit-scrollbar-track { background: transparent; }
+  .doc-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .year-header { padding: 10px 16px 6px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; background: var(--paper); z-index: 1; cursor: pointer; user-select: none; }
+  .year-label { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: var(--burgundy); line-height: 1; min-width: 54px; }
+  .year-line { flex: 1; height: 1px; background: linear-gradient(to right, var(--gold), transparent); }
+  .year-count { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .year-chevron { color: var(--muted); font-size: 12px; transition: transform 0.2s; }
+  .year-group.collapsed .year-chevron { transform: rotate(-90deg); }
+  .year-group.collapsed .year-docs { display: none; }
+
+  /* DOC CARD */
+  .doc-card { margin: 3px 8px; padding: 12px 14px; border-radius: 4px; border: 1px solid transparent; cursor: pointer; transition: all 0.15s; background: transparent; position: relative; }
+  .doc-card:hover { background: white; border-color: var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .doc-card.active { background: white; border-color: var(--gold); box-shadow: 0 2px 8px rgba(107,31,42,0.1); }
+  .doc-card.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--gold); border-radius: 4px 0 0 4px; }
+  .doc-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; flex-wrap: wrap; }
+  .doc-num { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); background: var(--paper); padding: 2px 6px; border-radius: 2px; }
+  .doc-tag { padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; color: white; letter-spacing: 0.03em; }
+  .tag-hinhsu { background: #C0392B; } .tag-dansu { background: #2980B9; } .tag-kinhdoanh { background: #27AE60; }
+  .tag-hanhchinh { background: #8E44AD; } .tag-laodong { background: #E67E22; } .tag-honnhan { background: #E91E63; }
+  .doc-type-badge { margin-left: auto; font-size: 10px; padding: 2px 7px; border-radius: 2px; font-weight: 500; }
+  .badge-anle { background: #FEF3C7; color: #92400E; } .badge-giapdap { background: #EDE9FE; color: #5B21B6; }
+  .doc-title { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--ink); margin-bottom: 4px; }
+  .doc-summary { font-size: 11.5px; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .doc-card-actions { display: none; gap: 6px; margin-top: 8px; }
+  .doc-card:hover .doc-card-actions { display: flex; }
+
+  /* VIEWER */
+  .viewer { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #3D3D3D; }
+  .viewer-header { background: var(--ink-light); padding: 12px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #555; flex-shrink: 0; }
+  .viewer-title { flex: 1; }
+  .viewer-title h2 { font-family: 'Playfair Display', serif; font-size: 14px; font-weight: 600; color: var(--cream); line-height: 1.3; }
+  .viewer-title p { font-size: 11px; color: #999; margin-top: 2px; }
+  .viewer-tools { display: flex; gap: 6px; }
+  .tool-btn { width: 32px; height: 32px; border-radius: 4px; border: 1px solid #555; background: transparent; color: #CCC; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all 0.15s; }
+  .tool-btn:hover { background: #555; color: white; border-color: #777; }
+  .viewer-content { flex: 1; overflow-y: auto; padding: 0; display: flex; flex-direction: column; align-items: center; }
+  .viewer-content::-webkit-scrollbar { width: 6px; }
+  .viewer-content::-webkit-scrollbar-track { background: #3D3D3D; }
+  .viewer-content::-webkit-scrollbar-thumb { background: #666; border-radius: 3px; }
+
+  /* PDF Viewer */
+  #pdfContainer { width: 100%; display: flex; flex-direction: column; align-items: center; padding: 20px; gap: 12px; }
+  #pdfContainer canvas { background: white; box-shadow: 0 4px 20px rgba(0,0,0,0.4); border-radius: 2px; max-width: 100%; }
+  .pdf-loading { color: #aaa; font-size: 14px; padding: 60px; text-align: center; }
+  .pdf-page-info { color: #aaa; font-size: 12px; font-family: 'JetBrains Mono', monospace; padding: 8px; }
+
+  /* Empty state */
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #666; text-align: center; padding: 40px; }
+  .empty-state .seal { font-size: 64px; margin-bottom: 20px; opacity: 0.3; }
+  .empty-state h3 { font-family: 'Playfair Display', serif; font-size: 22px; color: #888; margin-bottom: 8px; }
+  .empty-state p { font-size: 13px; color: #777; max-width: 320px; line-height: 1.6; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; backdrop-filter: blur(3px); }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--paper); border-radius: 6px; width: 600px; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); border: 1px solid var(--border); transform: translateY(20px); transition: transform 0.2s; }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .modal-header h3 { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: var(--burgundy); flex: 1; }
+  .modal-body { padding: 20px 24px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-light); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 3px; background: var(--cream); font-family: 'Source Serif 4', serif; font-size: 13px; color: var(--ink); outline: none; transition: border-color 0.2s; }
+  .form-group textarea { min-height: 90px; resize: vertical; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--gold); }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-group { flex: 1; }
+  .upload-zone { border: 2px dashed var(--border); border-radius: 4px; padding: 28px; text-align: center; cursor: pointer; transition: all 0.2s; color: var(--muted); }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--gold); color: var(--burgundy); background: rgba(201,168,76,0.04); }
+  .upload-zone .upload-icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-zone p { font-size: 13px; font-weight: 500; }
+  .upload-zone small { font-size: 11px; color: var(--muted); }
+  .file-selected { background: #F0FDF4; border-color: #27AE60; color: #166534; }
+  .progress-bar { width: 100%; height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; overflow: hidden; display: none; }
+  .progress-fill { height: 100%; background: var(--gold); border-radius: 2px; transition: width 0.3s; width: 0%; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .btn-cancel { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-cancel:hover { border-color: var(--ink-light); color: var(--ink); }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--ink); color: var(--cream); padding: 12px 20px; border-radius: 4px; font-size: 13px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); border-left: 3px solid var(--gold); z-index: 200; transform: translateY(80px); opacity: 0; transition: all 0.3s; max-width: 360px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { border-left-color: #C0392B; }
+
+  /* LOADING SPINNER */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* CONFIRM DIALOG */
+  .confirm-dialog { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+  .confirm-dialog.open { opacity: 1; pointer-events: all; }
+  .confirm-box { background: var(--paper); border-radius: 6px; padding: 24px; width: 360px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); border: 1px solid var(--border); }
+  .confirm-box h4 { font-family: 'Playfair Display', serif; font-size: 16px; margin-bottom: 8px; color: var(--burgundy); }
+  .confirm-box p { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+  .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-seal">⚖️</div>
+  <div class="header-title">
+    <h1>Hệ Thống Tổng Hợp Án Lệ & Giải Đáp Nghiệp Vụ</h1>
+    <p>Tòa Án Nhân Dân Tối Cao — Cổng Tra Cứu Nội Bộ</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline" id="btnAdmin" onclick="toggleAdminMode()">⚙️ Quản trị</button>
+    <button class="btn btn-gold" id="btnAdd" style="display:none" onclick="openModal()">＋ Thêm văn bản</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-toolbar">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Tìm kiếm tiêu đề, số văn bản..." oninput="filterDocs()">
+      </div>
+      <div class="filter-row">
+        <select id="yearFilter" onchange="filterDocs()">
+          <option value="">— Tất cả năm —</option>
+        </select>
+        <select id="typeFilter" onchange="filterDocs()">
+          <option value="">— Tất cả loại —</option>
+          <option value="anle">Án lệ</option>
+          <option value="giapdap">Giải đáp nghiệp vụ</option>
+        </select>
+      </div>
+      <div class="tags-filter">
+        <button class="tag-btn" data-tag="Hình sự" onclick="toggleTag(this)">Hình sự</button>
+        <button class="tag-btn" data-tag="Dân sự" onclick="toggleTag(this)">Dân sự</button>
+        <button class="tag-btn" data-tag="Kinh doanh thương mại" onclick="toggleTag(this)">KD Thương mại</button>
+        <button class="tag-btn" data-tag="Hành chính" onclick="toggleTag(this)">Hành chính</button>
+        <button class="tag-btn" data-tag="Lao động" onclick="toggleTag(this)">Lao động</button>
+        <button class="tag-btn" data-tag="Hôn nhân & Gia đình" onclick="toggleTag(this)">HN & Gia đình</button>
+      </div>
+      <div class="stats-row">
+        Tổng: <span id="statTotal">0</span> văn bản &nbsp;|&nbsp; Hiển thị: <span id="statShown">0</span>
+      </div>
+    </div>
+    <div class="doc-list" id="docList">
+      <div style="padding:40px 20px;text-align:center;color:var(--muted);font-size:13px;">
+        <div style="font-size:28px;margin-bottom:12px;">⏳</div>
+        Đang tải dữ liệu...
+      </div>
+    </div>
+  </div>
+
+  <div class="viewer">
+    <div class="viewer-header" id="viewerHeader" style="display:none">
+      <div class="viewer-title">
+        <h2 id="viewerTitleText">—</h2>
+        <p id="viewerMetaText">—</p>
+      </div>
+      <div class="viewer-tools">
+        <span id="pageInfo" style="color:#aaa;font-size:11px;font-family:monospace;align-self:center;margin-right:4px;"></span>
+        <button class="tool-btn" title="Trang trước" onclick="prevPage()">◀</button>
+        <button class="tool-btn" title="Trang sau" onclick="nextPage()">▶</button>
+        <button class="tool-btn" title="Thu nhỏ" onclick="changeZoom(-0.15)">−</button>
+        <button class="tool-btn" title="Phóng to" onclick="changeZoom(0.15)">＋</button>
+        <button class="tool-btn" title="Mở file gốc" id="btnOpenFile" onclick="openOriginalFile()">↗</button>
+      </div>
+    </div>
+    <div class="viewer-content" id="viewerContent">
+      <div class="empty-state">
+        <div class="seal">⚖️</div>
+        <h3>Chọn văn bản để xem</h3>
+        <p>Chọn một án lệ hoặc văn bản giải đáp nghiệp vụ từ danh sách bên trái để đọc nội dung chi tiết.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Thêm Văn Bản Mới</h3>
+      <button class="tool-btn" onclick="closeModal()" style="border:none;background:transparent;color:var(--muted);font-size:18px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Số / Ký hiệu văn bản *</label>
+          <input type="text" id="fNum" placeholder="VD: 01/2024/AL">
+        </div>
+        <div class="form-group">
+          <label>Năm ban hành *</label>
+          <input type="number" id="fYear" placeholder="2024" min="2000" max="2030">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Tiêu đề văn bản *</label>
+        <input type="text" id="fTitle" placeholder="Nhập tiêu đề đầy đủ của văn bản...">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Loại văn bản</label>
+          <select id="fType">
+            <option value="anle">Án lệ</option>
+            <option value="giapdap">Giải đáp nghiệp vụ</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Lĩnh vực</label>
+          <select id="fTag">
+            <option value="Hình sự">Hình sự</option>
+            <option value="Dân sự">Dân sự</option>
+            <option value="Kinh doanh thương mại">Kinh doanh thương mại</option>
+            <option value="Hành chính">Hành chính</option>
+            <option value="Lao động">Lao động</option>
+            <option value="Hôn nhân & Gia đình">Hôn nhân & Gia đình</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Tóm tắt nội dung</label>
+        <textarea id="fSummary" placeholder="Nhập tóm tắt nội dung chính của văn bản..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Tải lên tệp PDF / DOCX *</label>
+        <div class="upload-zone" id="uploadZone"
+          onclick="document.getElementById('fileInput').click()"
+          ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+          <div class="upload-icon">📄</div>
+          <p>Nhấp để chọn tệp hoặc kéo thả vào đây</p>
+          <small>Hỗ trợ: PDF, DOCX, DOC — Tối đa 50MB</small>
+        </div>
+        <input type="file" id="fileInput" accept=".pdf,.doc,.docx" style="display:none" onchange="handleFileSelect(event)">
+        <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+        <p id="fileStatus" style="font-size:12px;color:var(--muted);margin-top:6px;"></p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-gold" id="btnSubmit" onclick="submitDoc()">
+        <span id="submitLabel">Lưu văn bản</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="confirm-dialog" id="confirmDialog">
+  <div class="confirm-box">
+    <h4>Xác nhận xóa</h4>
+    <p id="confirmMsg">Bạn có chắc muốn xóa văn bản này? Hành động này không thể hoàn tác.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-cancel" onclick="closeConfirm()">Hủy</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Xóa</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONFIG ───
+const SUPABASE_URL = 'https://nuffjilzouwqlwoyyqzm.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_A4U_UEotQ27oo8IJdeQbhg_anUWmO4v';
+const BUCKET = 'documents';
+
+// PDF.js worker
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ─── STATE ───
+let allDocs = [];
+let activeTagFilters = [];
+let activeDocId = null;
+let adminMode = false;
+let selectedFile = null;
+let pdfDoc = null;
+let currentPage = 1;
+let totalPages = 0;
+let pdfZoom = 1.4;
+let deleteTargetId = null;
+let deleteTargetFileUrl = null;
+let currentFileUrl = null;
+
+// ─── SUPABASE HELPERS ───
+async function sbFetch(path, options = {}) {
+  const res = await fetch(`${SUPABASE_URL}${path}`, {
+    ...options,
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+  return res;
+}
+
+async function loadDocs() {
+  try {
+    const res = await sbFetch('/rest/v1/documents?select=*&order=year.desc,created_at.desc');
+    if (!res.ok) throw new Error(await res.text());
+    allDocs = await res.json();
+    populateYearFilter();
+    renderDocs(allDocs);
+  } catch (e) {
+    console.error(e);
+    document.getElementById('docList').innerHTML = `
+      <div style="padding:30px 20px;text-align:center;color:#C0392B;font-size:13px;">
+        ⚠️ Không thể tải dữ liệu.<br><small>${e.message}</small>
+      </div>`;
+  }
+}
+
+async function uploadFile(file) {
+  const ext = file.name.split('.').pop();
+  const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${fileName}`, {
+    method: 'POST',
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-upsert': 'true'
+    },
+    body: file
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return { fileName, url: `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${fileName}` };
+}
+
+async function insertDoc(data) {
+  const res = await sbFetch('/rest/v1/documents', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return (await res.json())[0];
+}
+
+async function deleteDoc(id, fileUrl) {
+  // Delete file from storage
+  if (fileUrl) {
+    const fileName = fileUrl.split('/').pop();
+    await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${fileName}`, {
+      method: 'DELETE',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+  }
+  // Delete record
+  const res = await sbFetch(`/rest/v1/documents?id=eq.${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+// ─── RENDER ───
+function getTagClass(tag) {
+  const map = { 'Hình sự': 'tag-hinhsu', 'Dân sự': 'tag-dansu', 'Kinh doanh thương mại': 'tag-kinhdoanh', 'Hành chính': 'tag-hanhchinh', 'Lao động': 'tag-laodong', 'Hôn nhân & Gia đình': 'tag-honnhan' };
+  return map[tag] || 'tag-dansu';
+}
+
+function populateYearFilter() {
+  const years = [...new Set(allDocs.map(d => d.year))].sort((a, b) => b - a);
+  const sel = document.getElementById('yearFilter');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Tất cả năm —</option>';
+  years.forEach(y => {
+    const opt = document.createElement('option');
+    opt.value = y; opt.textContent = `Năm ${y}`;
+    if (y == cur) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function filterDocs() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const year = document.getElementById('yearFilter').value;
+  const type = document.getElementById('typeFilter').value;
+  const filtered = allDocs.filter(d => {
+    const matchQ = !q || d.title.toLowerCase().includes(q) || d.num.toLowerCase().includes(q) || (d.summary || '').toLowerCase().includes(q);
+    const matchYear = !year || d.year == year;
+    const matchType = !type || d.type === type;
+    const matchTag = activeTagFilters.length === 0 || activeTagFilters.includes(d.tag);
+    return matchQ && matchYear && matchType && matchTag;
+  });
+  renderDocs(filtered);
+}
+
+function toggleTag(btn) {
+  const tag = btn.dataset.tag;
+  if (activeTagFilters.includes(tag)) { activeTagFilters = activeTagFilters.filter(t => t !== tag); btn.classList.remove('active'); }
+  else { activeTagFilters.push(tag); btn.classList.add('active'); }
+  filterDocs();
+}
+
+function renderDocs(filtered) {
+  const list = document.getElementById('docList');
+  document.getElementById('statTotal').textContent = allDocs.length;
+  document.getElementById('statShown').textContent = filtered.length;
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div style="padding:40px 20px;text-align:center;color:var(--muted);font-size:13px;">Không tìm thấy văn bản phù hợp.</div>';
+    return;
+  }
+
+  const byYear = {};
+  filtered.forEach(d => { if (!byYear[d.year]) byYear[d.year] = []; byYear[d.year].push(d); });
+  const years = Object.keys(byYear).sort((a, b) => b - a);
+  list.innerHTML = '';
+
+  years.forEach(year => {
+    const group = document.createElement('div');
+    group.className = 'year-group';
+    const yearDocs = byYear[year];
+    group.innerHTML = `
+      <div class="year-header" onclick="this.parentElement.classList.toggle('collapsed')">
+        <div class="year-label">${year}</div>
+        <div class="year-line"></div>
+        <div class="year-count">${yearDocs.length} vb.</div>
+        <div class="year-chevron">▾</div>
+      </div>
+      <div class="year-docs"></div>`;
+    const docsEl = group.querySelector('.year-docs');
+    yearDocs.forEach(d => {
+      const card = document.createElement('div');
+      card.className = 'doc-card' + (d.id === activeDocId ? ' active' : '');
+      card.onclick = () => openDoc(d);
+      const deleteBtn = adminMode ? `<div class="doc-card-actions"><button class="btn btn-danger" onclick="event.stopPropagation();askDelete('${d.id}','${d.file_url || ''}','${d.title.replace(/'/g,"\\'")}')">🗑 Xóa</button></div>` : '';
+      card.innerHTML = `
+        <div class="doc-meta">
+          <span class="doc-num">${d.num}</span>
+          <span class="doc-tag ${getTagClass(d.tag)}">${d.tag}</span>
+          <span class="doc-type-badge ${d.type === 'anle' ? 'badge-anle' : 'badge-giapdap'}">${d.type === 'anle' ? 'Án lệ' : 'Giải đáp NV'}</span>
+        </div>
+        <div class="doc-title">${d.title}</div>
+        <div class="doc-summary">${d.summary || '<em>Chưa có tóm tắt</em>'}</div>
+        ${deleteBtn}`;
+      docsEl.appendChild(card);
+    });
+    list.appendChild(group);
+  });
+}
+
+// ─── VIEWER ───
+function openDoc(d) {
+  activeDocId = d.id;
+  currentFileUrl = d.file_url;
+  filterDocs();
+
+  document.getElementById('viewerHeader').style.display = 'flex';
+  document.getElementById('viewerTitleText').textContent = d.title;
+  document.getElementById('viewerMetaText').textContent = `${d.num}  ·  ${d.year}  ·  ${d.tag}  ·  ${d.type === 'anle' ? 'Án lệ' : 'Giải đáp nghiệp vụ'}`;
+
+  const vc = document.getElementById('viewerContent');
+
+  if (!d.file_url) {
+    vc.innerHTML = `<div class="empty-state"><div class="seal">📂</div><h3>Chưa có tệp đính kèm</h3><p>Văn bản này chưa được tải lên file PDF hoặc DOCX. Admin có thể cập nhật sau.</p></div>`;
+    return;
+  }
+
+  const ext = d.file_url.split('.').pop().toLowerCase();
+  if (ext === 'pdf') {
+    vc.innerHTML = `<div class="pdf-loading">⏳ Đang tải tệp PDF...</div>`;
+    loadPDF(d.file_url);
+  } else {
+    // DOCX/DOC — show download link
+    vc.innerHTML = `
+      <div class="empty-state">
+        <div class="seal">📝</div>
+        <h3>${d.file_name || 'Văn bản Word'}</h3>
+        <p style="margin-bottom:20px">File Word không thể xem trực tiếp trong trình duyệt. Vui lòng tải xuống để đọc.</p>
+        <a href="${d.file_url}" download target="_blank" class="btn btn-gold" style="text-decoration:none">⬇ Tải xuống tệp DOCX</a>
+      </div>`;
+  }
+}
+
+async function loadPDF(url) {
+  try {
+    pdfDoc = await pdfjsLib.getDocument(url).promise;
+    totalPages = pdfDoc.numPages;
+    currentPage = 1;
+    pdfZoom = 1.4;
+    await renderAllPages();
+  } catch (e) {
+    document.getElementById('viewerContent').innerHTML = `<div class="empty-state"><div class="seal">⚠️</div><h3>Không thể tải PDF</h3><p>${e.message}</p></div>`;
+  }
+}
+
+async function renderAllPages() {
+  const vc = document.getElementById('viewerContent');
+  vc.innerHTML = '<div id="pdfContainer"></div>';
+  const container = document.getElementById('pdfContainer');
+  document.getElementById('pageInfo').textContent = `${totalPages} trang`;
+
+  for (let i = 1; i <= totalPages; i++) {
+    const page = await pdfDoc.getPage(i);
+    const viewport = page.getViewport({ scale: pdfZoom });
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    canvas.title = `Trang ${i}`;
+    container.appendChild(canvas);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  }
+}
+
+function prevPage() {
+  if (pdfDoc && currentPage > 1) { currentPage--; scrollToPage(currentPage); }
+}
+function nextPage() {
+  if (pdfDoc && currentPage < totalPages) { currentPage++; scrollToPage(currentPage); }
+}
+function scrollToPage(n) {
+  const canvases = document.querySelectorAll('#pdfContainer canvas');
+  if (canvases[n-1]) canvases[n-1].scrollIntoView({ behavior: 'smooth' });
+}
+
+function changeZoom(delta) {
+  if (!pdfDoc) return;
+  pdfZoom = Math.max(0.5, Math.min(3, pdfZoom + delta));
+  renderAllPages();
+}
+
+function openOriginalFile() {
+  if (currentFileUrl) window.open(currentFileUrl, '_blank');
+}
+
+// ─── ADMIN ───
+function toggleAdminMode() {
+  adminMode = !adminMode;
+  document.getElementById('btnAdd').style.display = adminMode ? 'inline-flex' : 'none';
+  document.getElementById('btnAdmin').textContent = adminMode ? '🔓 Đang quản trị' : '⚙️ Quản trị';
+  filterDocs();
+  showToast(adminMode ? '🔓 Chế độ quản trị đã bật' : '🔒 Chế độ quản trị đã tắt');
+}
+
+// ─── DELETE ───
+function askDelete(id, fileUrl, title) {
+  deleteTargetId = id;
+  deleteTargetFileUrl = fileUrl;
+  document.getElementById('confirmMsg').textContent = `Xóa văn bản "${title}"? Tệp đính kèm cũng sẽ bị xóa vĩnh viễn.`;
+  document.getElementById('confirmDialog').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirmDialog').classList.remove('open'); }
+async function confirmDelete() {
+  closeConfirm();
+  try {
+    await deleteDoc(deleteTargetId, deleteTargetFileUrl);
+    allDocs = allDocs.filter(d => d.id !== deleteTargetId);
+    if (activeDocId === deleteTargetId) {
+      activeDocId = null;
+      document.getElementById('viewerHeader').style.display = 'none';
+      document.getElementById('viewerContent').innerHTML = `<div class="empty-state"><div class="seal">⚖️</div><h3>Chọn văn bản để xem</h3><p>Chọn một án lệ hoặc văn bản giải đáp nghiệp vụ từ danh sách bên trái.</p></div>`;
+    }
+    populateYearFilter();
+    filterDocs();
+    showToast('✓ Đã xóa văn bản thành công');
+  } catch (e) {
+    showToast('⚠️ Xóa thất bại: ' + e.message, true);
+  }
+}
+
+// ─── UPLOAD ───
+function handleFileSelect(e) { setFile(e.target.files[0]); }
+function dragOver(e) { e.preventDefault(); document.getElementById('uploadZone').classList.add('dragover'); }
+function dragLeave(e) { document.getElementById('uploadZone').classList.remove('dragover'); }
+function dropFile(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f) setFile(f);
+}
+
+function setFile(file) {
+  if (!file) return;
+  const allowed = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+  if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|doc|docx)$/i)) {
+    showToast('⚠️ Chỉ chấp nhận file PDF, DOC, DOCX', true); return;
+  }
+  selectedFile = file;
+  const zone = document.getElementById('uploadZone');
+  zone.classList.add('file-selected');
+  zone.innerHTML = `<div class="upload-icon">✅</div><p>${file.name}</p><small>${(file.size/1024/1024).toFixed(2)} MB</small>`;
+  document.getElementById('fileStatus').textContent = '';
+}
+
+// ─── MODAL ───
+function openModal() { document.getElementById('modalOverlay').classList.add('open'); }
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  selectedFile = null;
+  ['fNum','fYear','fTitle','fSummary'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('uploadZone').classList.remove('file-selected', 'dragover');
+  document.getElementById('uploadZone').innerHTML = `<div class="upload-icon">📄</div><p>Nhấp để chọn tệp hoặc kéo thả vào đây</p><small>Hỗ trợ: PDF, DOCX, DOC — Tối đa 50MB</small>`;
+  document.getElementById('fileStatus').textContent = '';
+  document.getElementById('progressBar').style.display = 'none';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('submitLabel').textContent = 'Lưu văn bản';
+  document.getElementById('btnSubmit').disabled = false;
+  document.getElementById('fileInput').value = '';
+}
+function closeModalOutside(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+
+async function submitDoc() {
+  const num = document.getElementById('fNum').value.trim();
+  const year = parseInt(document.getElementById('fYear').value);
+  const title = document.getElementById('fTitle').value.trim();
+  const type = document.getElementById('fType').value;
+  const tag = document.getElementById('fTag').value;
+  const summary = document.getElementById('fSummary').value.trim();
+
+  if (!num || !year || !title) { showToast('⚠️ Vui lòng điền đủ: Số văn bản, Năm và Tiêu đề', true); return; }
+  if (!selectedFile) { showToast('⚠️ Vui lòng chọn file PDF hoặc DOCX', true); return; }
+
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true;
+  document.getElementById('submitLabel').innerHTML = '<span class="spinner"></span> Đang tải lên...';
+  document.getElementById('progressBar').style.display = 'block';
+
+  // Fake progress animation
+  let prog = 0;
+  const progInterval = setInterval(() => {
+    prog = Math.min(prog + Math.random() * 15, 85);
+    document.getElementById('progressFill').style.width = prog + '%';
+  }, 300);
+
+  try {
+    const { fileName, url } = await uploadFile(selectedFile);
+    document.getElementById('progressFill').style.width = '95%';
+    document.getElementById('submitLabel').innerHTML = '<span class="spinner"></span> Đang lưu...';
+
+    const newDoc = await insertDoc({ num, year, type, tag, title, summary: summary || null, file_url: url, file_name: selectedFile.name });
+
+    clearInterval(progInterval);
+    document.getElementById('progressFill').style.width = '100%';
+
+    allDocs.unshift(newDoc);
+    populateYearFilter();
+    filterDocs();
+    closeModal();
+    openDoc(newDoc);
+    showToast('✓ Văn bản đã được thêm thành công!');
+  } catch (e) {
+    clearInterval(progInterval);
+    showToast('⚠️ Lỗi: ' + e.message, true);
+    btn.disabled = false;
+    document.getElementById('submitLabel').textContent = 'Lưu văn bản';
+    document.getElementById('progressBar').style.display = 'none';
+  }
+}
+
+// ─── TOAST ───
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '');
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ─── INIT ───
+loadDocs();
+</script>
+</body>
+</html>
